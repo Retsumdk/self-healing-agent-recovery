@@ -1,142 +1,102 @@
-/**
- * Type definitions for Self-Healing Agent Recovery System
- */
+export type AgentId = string;
 
-export interface AgentHealth {
-  id: string;
-  name: string;
-  status: 'healthy' | 'degraded' | 'failing' | 'failed' | 'unknown';
-  lastHeartbeat: number;
-  uptime: number;
-  memoryUsage: number;
-  cpuUsage: number;
-  taskSuccessRate: number;
+export interface VitalsSample {
+  /** Epoch milliseconds for the observation. */
+  t: number;
+  /** Fraction of failed tasks in the reporting window, 0..1. */
   errorRate: number;
-  responseTime: number;
-  capabilityScore: number;
-  coordinationScore: number;
-  confidenceScore: number;
+  /** Average response latency in milliseconds. */
+  latencyMs: number;
+  /** CPU utilization percent, 0..100. */
+  cpuPct: number;
+  /** Memory utilization percent, 0..100. */
+  memPct: number;
 }
 
-export interface AgentMetrics {
-  timestamp: number;
-  agentId: string;
-  cpu: number;
-  memory: number;
-  disk: number;
-  networkIn: number;
-  networkOut: number;
-  taskCount: number;
-  errorCount: number;
-  successCount: number;
-  responseTimes: number[];
+export type HealthStatus = "healthy" | "degraded" | "failing";
+
+export type DegradationLevel = "full" | "mild" | "moderate" | "severe";
+
+export type RecoveryActionKind = "degrade" | "restart" | "reinitialize" | "isolate";
+
+export type FaultType =
+  | "heartbeat_loss"
+  | "error_rate_spike"
+  | "latency_degradation"
+  | "resource_exhaustion";
+
+export type Severity = "low" | "medium" | "high" | "critical";
+
+export type TrackedMetric = "latencyMs" | "cpuPct" | "memPct" | "errorRate";
+
+export interface Detection {
+  agentId: AgentId;
+  type: FaultType;
+  severity: Severity;
+  /** 0..1 */
+  confidence: number;
+  evidence: string[];
+  detectedAt: number;
 }
 
-export interface FaultPattern {
-  id: string;
-  name: string;
-  description: string;
-  indicators: string[];
-  severity: 'low' | 'medium' | 'high' | 'critical';
-  detectionWindow: number;
-  recoveryStrategy: RecoveryStrategy;
-}
-
-export interface RecoveryPlan {
-  agentId: string;
-  faultType: string;
-  actions: RecoveryAction[];
-  timeout: number;
-  rollbackOnFailure: boolean;
+export interface Prediction {
+  agentId: AgentId;
+  metric: TrackedMetric;
+  /** Value that constitutes failure. */
+  threshold: number;
+  /** Epoch ms when the trend crosses the threshold. */
+  breachAt: number;
+  /** 0..1, from trend fit quality and window adequacy. */
+  confidence: number;
+  evidence: string;
 }
 
 export interface RecoveryAction {
-  type: 'restart' | 'rollback' | 'scale' | 'reroute' | 'reinitialize' | 'degradation';
-  target: string;
-  parameters?: Record<string, unknown>;
-  timeout?: number;
+  kind: RecoveryActionKind;
 }
 
-export interface DegradationStrategy {
-  level: 'mild' | 'moderate' | 'severe';
-  capabilitiesToDisable?: string[];
-  fallbackEndpoints?: string[];
-  reducedFunctionality?: string[];
-  notificationRecipients?: string[];
-  logLevel: 'debug' | 'info' | 'warn' | 'error';
-}
-
-export interface PredictionWindow {
-  startTime: number;
-  endTime: number;
-  confidence: number;
-  expectedFailures: number;
-  recommendedActions: string[];
-}
-
-export interface HealthEvent {
-  id: string;
-  timestamp: number;
-  agentId: string;
-  type: 'heartbeat' | 'error' | 'warning' | 'degradation' | 'recovery' | 'prediction';
-  severity: 'info' | 'warning' | 'error' | 'critical';
-  message: string;
-  metadata?: Record<string, unknown>;
-}
-
-export interface MonitoringConfig {
-  heartbeatInterval: number;
-  healthCheckInterval: number;
-  metricsCollectionInterval: number;
-  anomalyDetectionWindow: number;
-  predictionHorizon: number;
-  alertThreshold: number;
-  autoRecoveryEnabled: boolean;
-  degradationOnFailure: boolean;
-}
-
-export interface HealthScore {
-  overall: number;
-  reliability: number;
-  performance: number;
-  resourceUsage: number;
-  coordination: number;
-}
-
-export interface Coordinator {
-  id: string;
-  name: string;
-  address: string;
-  agents: string[];
-  status: 'online' | 'offline' | 'reconfiguring';
-}
-
-export interface FaultDetectionResult {
-  detected: boolean;
-  faultType?: string;
-  confidence: number;
-  evidence: string[];
-  suggestedRecovery: string;
-}
-
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'critical';
-
-export interface LoggerConfig {
-  level: LogLevel;
-  output: 'console' | 'file' | 'both';
-  filePath?: string;
-  includeTimestamp: boolean;
-  includeMetadata: boolean;
+export interface RecoveryStep {
+  action: RecoveryAction;
+  ok: boolean;
+  error?: string | undefined;
 }
 
 export interface RecoveryAttempt {
   id: string;
-  timestamp: number;
-  agentId: string;
-  plan: RecoveryPlan;
-  status: 'pending' | 'in-progress' | 'success' | 'failed' | 'cancelled';
-  startTime?: number;
-  endTime?: number;
-  error?: string;
+  agentId: AgentId;
+  faultType: FaultType;
+  severity: Severity;
+  startedAt: number;
+  finishedAt: number;
+  status: "recovered" | "failed";
+  steps: RecoveryStep[];
   rollbackPerformed: boolean;
+  error?: string | undefined;
 }
+
+export interface VitalsRecord {
+  agentId: AgentId;
+  sample: VitalsSample;
+  /** Overall health score at ingest time. */
+  score: number;
+}
+
+export type JournalKind = "recovery_attempt" | "degradation" | "vitals";
+
+export interface DegradationEvent {
+  agentId: AgentId;
+  from: DegradationLevel;
+  to: DegradationLevel;
+  reason: string;
+  at: number;
+}
+
+export interface JournalEntry {
+  seq: number;
+  ts: number;
+  kind: JournalKind;
+  payload: RecoveryAttempt | DegradationEvent | VitalsRecord;
+  prevHash: string;
+  hash: string;
+}
+

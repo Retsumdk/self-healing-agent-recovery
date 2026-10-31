@@ -1,51 +1,54 @@
-#!/usr/bin/env bun
-/**
- * self-healing-agent-recovery - Predictive fault detection and automatic recovery system for resilient agent operations with graceful degradation strategies
- * Built by Retsumdk
- */
-
-import { Command } from "commander";
-import { existsSync, readFileSync } from "fs";
-import { join } from "path";
-
-interface Config {
-  apiKey?: string;
-  baseUrl: string;
-  timeout: number;
-  retries: number;
-}
-
-const DEFAULTS: Config = {
-  baseUrl: "https://api.example.com",
-  timeout: 30000,
-  retries: 3,
-};
-
-function loadConfig(): Config {
-  const cfgPath = join(process.cwd(), "config.json");
-  if (existsSync(cfgPath)) {
-    try {
-      return { ...DEFAULTS, ...JSON.parse(readFileSync(cfgPath, "utf-8")) };
-    } catch { /* ignore */ }
-  }
-  return { ...DEFAULTS };
-}
-
-async function main(cfg: Config) {
-  console.log(`[${name}] Connected to ${cfg.baseUrl}`);
-  console.log(`[${name}] Timeout: ${cfg.timeout}ms | Retries: ${cfg.retries}`);
-  // TODO: implement your logic here
-  console.log(`[${name}] Done.`);
-}
-
-const program = new Command();
-program.name("self-healing-agent-recovery").description("Predictive fault detection and automatic recovery system for resilient agent operations with graceful degradation strategies").version("1.0.0")
-  .option("-c, --config <path>", "Config file path", "config.json")
-  .option("-v, --verbose", "Verbose mode")
-  .action(async (opts) => {
-    const cfg = loadConfig();
-    if (opts.verbose) console.log("Verbose mode on");
-    try { await main(cfg); }
-    catch (e) { console.error(`Error: ${e}`); process.exit(1); }
-  });
-program.parse(process.argv);
+export {
+  SelfHealingEngine,
+  DEFAULT_ENGINE_CONFIG,
+  WINDOW_SIZE,
+  type Assessment,
+  type EngineConfig,
+} from "./engine.js";
+export { SelfHealingController, type ControllerOptions, type HealResult } from "./controller.js";
+export { scoreVitals, statusForScore, meanScore, DEFAULT_WEIGHTS, type ScoreWeights, type HealthScore } from "./scorer.js";
+export { detectFaults, compareSeverity, primaryDetection, DEFAULT_DETECTOR_CONFIG, type DetectorConfig } from "./detector.js";
+export { predictBreaches, DEFAULT_TARGETS, DEFAULT_PREDICTION_CONFIG, type MetricTarget, type PredictionConfig } from "./predictor.js";
+export {
+  planRecovery,
+  executeRecovery,
+  requireCapability,
+  LADDERS,
+  SEVERITY_FLOOR,
+  type RecoveryHost,
+  type RecoveryPlan,
+} from "./recovery.js";
+export {
+  RecoveryJournal,
+  GENESIS_HASH,
+  type JournalIntegrity,
+} from "./journal.js";
+export { compareLevels, LEVEL_ORDER, allowedCapabilities, DEFAULT_POLICY, type DegradationPolicy } from "./degradation.js";
+export { renderStatus, renderAssessment, renderAttempt } from "./report.js";
+export { runDemo } from "./demo.js";
+export { startServer, type ServerOptions } from "./server.js";
+export { run as runCli } from "./cli.js";
+export { SharError, EXIT_CODES, type SharErrorCode } from "./errors.js";
+export {
+  fitTrend,
+  type TrendPoint,
+} from "./trend.js";
+export { leastSquares, mean, clamp } from "./math.js";
+export type {
+  AgentId,
+  VitalsSample,
+  HealthStatus,
+  DegradationLevel,
+  RecoveryActionKind,
+  FaultType,
+  Severity,
+  TrackedMetric,
+  Detection,
+  Prediction,
+  RecoveryAction,
+  RecoveryStep,
+  RecoveryAttempt,
+  JournalKind,
+  DegradationEvent,
+  JournalEntry,
+} from "./types.js";
